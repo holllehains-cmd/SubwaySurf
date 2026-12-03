@@ -1048,9 +1048,30 @@ public class StretchMenu {
         });
         mScroll.post(() -> {
             ViewGroup par = (ViewGroup) mScroll.getParent();
-            if (par != null) {
-                mScroll.setX(par.getWidth() - mScroll.getWidth() - (int)(8 * dp));
-                mScroll.setY((int)(134 * dp));
+            if (par != null && mToggleBtn != null) {
+                float margin = 8 * dp;
+                float btnX = mToggleBtn.getX();
+                float btnY = mToggleBtn.getY();
+                float btnW = mToggleBtn.getWidth();
+                float btnH = mToggleBtn.getHeight();
+                float menuW = mScroll.getWidth();
+                float menuH = mScroll.getHeight();
+
+                // Сначала ставим меню слева от кнопки
+                float desiredX = btnX - menuW - margin;
+                float desiredY = btnY + btnH + (6 * dp);
+
+                // Если слева не влезает — ставим справа от кнопки
+                if (desiredX < margin) {
+                    desiredX = btnX + btnW + margin;
+                }
+
+                // Не даём меню уехать за края экрана
+                desiredX = Math.max(margin, Math.min(desiredX, par.getWidth() - menuW - margin));
+                desiredY = Math.max(margin, Math.min(desiredY, par.getHeight() - menuH - margin));
+
+                mScroll.setX(desiredX);
+                mScroll.setY(desiredY);
             }
         });
         mFpsHudView.post(() -> {
@@ -1703,4 +1724,4 @@ public class StretchMenu {
         d.setCornerRadius(radiusPx);
         b.setBackground(d);
     }
-                    }
+            }
