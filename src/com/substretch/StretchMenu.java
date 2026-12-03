@@ -195,7 +195,7 @@ public class StretchMenu {
     private int                mGarlandMode   = 0;
     private int                mGarlandSpd    = 50;
     private int                mGarlandSize   = 100;
-    private int                mPanelWDp      = 278;
+    private int                mPanelWDp      = 240;
     private int                mPanelHDp      = 410;
     private int                mTheme         = 0;
     private boolean            mKeystrokesOn  = false;
@@ -971,7 +971,7 @@ public class StretchMenu {
             mGarlandMode = 0;
             mGarlandSpd = 50;
             mGarlandSize = 100;
-            mPanelWDp = 278;
+            mPanelWDp = 240;
             mPanelHDp = 410;
             mKeystrokesOn = false;
             mKeyStyle = 0;
@@ -1046,34 +1046,7 @@ public class StretchMenu {
                 mToggleBtn.setY((int)(80 * dp));
             }
         });
-        mScroll.post(() -> {
-            ViewGroup par = (ViewGroup) mScroll.getParent();
-            if (par != null && mToggleBtn != null) {
-                float margin = 8 * dp;
-                float btnX = mToggleBtn.getX();
-                float btnY = mToggleBtn.getY();
-                float btnW = mToggleBtn.getWidth();
-                float btnH = mToggleBtn.getHeight();
-                float menuW = mScroll.getWidth();
-                float menuH = mScroll.getHeight();
-
-                // Сначала ставим меню слева от кнопки
-                float desiredX = btnX - menuW - margin;
-                float desiredY = btnY + btnH + (6 * dp);
-
-                // Если слева не влезает — ставим справа от кнопки
-                if (desiredX < margin) {
-                    desiredX = btnX + btnW + margin;
-                }
-
-                // Не даём меню уехать за края экрана
-                desiredX = Math.max(margin, Math.min(desiredX, par.getWidth() - menuW - margin));
-                desiredY = Math.max(margin, Math.min(desiredY, par.getHeight() - menuH - margin));
-
-                mScroll.setX(desiredX);
-                mScroll.setY(desiredY);
-            }
-        });
+        mScroll.post(() -> positionMenuNextToButton(dp));
         mFpsHudView.post(() -> {
             if (mHudX >= 0f) mFpsHudView.setX(mHudX);
             else mFpsHudView.setY((int)(26 * dp));
@@ -1297,9 +1270,44 @@ public class StretchMenu {
         }
     }
 
+    void positionMenuNextToButton(float dp) {
+        if (mScroll == null || mToggleBtn == null || mOverlay == null) return;
+
+        float margin = 8 * dp;
+        float btnX = mToggleBtn.getX();
+        float btnY = mToggleBtn.getY();
+        float btnW = mToggleBtn.getWidth();
+        float btnH = mToggleBtn.getHeight();
+        float menuW = mScroll.getWidth();
+        float menuH = mScroll.getHeight();
+        int parentW = mOverlay.getWidth();
+        int parentH = mOverlay.getHeight();
+
+        if (menuW <= 0 || parentW <= 0) return;
+
+        // Предпочитаем ставить меню слева от кнопки
+        float desiredX = btnX - menuW - margin;
+        float desiredY = btnY; // на одном уровне с кнопкой
+
+        // Если слева не влезает — ставим справа
+        if (desiredX < margin) {
+            desiredX = btnX + btnW + margin;
+        }
+
+        // Жёстко ограничиваем по экрану
+        desiredX = Math.max(margin, Math.min(desiredX, parentW - menuW - margin));
+        desiredY = Math.max(margin, Math.min(desiredY, parentH - menuH - margin));
+
+        mScroll.setX(desiredX);
+        mScroll.setY(desiredY);
+    }
+
     void togglePanelAnimated(View target, float dp) {
         mVisible = !mVisible;
         if (mVisible) {
+            // Каждый раз при открытии ставим меню рядом с кнопкой
+            positionMenuNextToButton(dp);
+
             target.setVisibility(View.VISIBLE);
             target.setPivotX(target.getWidth());
             target.setPivotY(0f);
@@ -1592,7 +1600,7 @@ public class StretchMenu {
         mGarlandMode     = p.getInt(K_GAR_MODE, 0);
         mGarlandSpd      = p.getInt(K_GAR_SPD, 50);
         mGarlandSize     = p.getInt(K_GAR_SIZE, 100);
-        mPanelWDp        = p.getInt(K_PANEL_W, 278);
+        mPanelWDp        = p.getInt(K_PANEL_W, 240);
         mPanelHDp        = p.getInt(K_PANEL_H, 410);
         mTheme           = p.getInt(K_THEME, 0);
         mKeystrokesOn    = p.getBoolean(K_KEYS_ON, false);
