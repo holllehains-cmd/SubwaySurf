@@ -28,7 +28,6 @@ import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
@@ -73,7 +72,7 @@ public class StretchMenu {
     static final String K_PANEL_H    = "panel_h_dp";
     static final String K_THEME      = "menu_theme";
     static final String K_KEYS_ON    = "keystrokes_on";
-    static final String K_KEYS_STYLE = "keystrokes_style"; // 0=WASD, 1=Arrows
+    static final String K_KEYS_STYLE = "keystrokes_style";
     static final String K_POS_LOCK   = "positions_locked";
     static final String K_KEYS_X     = "keys_x";
     static final String K_KEYS_Y     = "keys_y";
@@ -145,68 +144,68 @@ public class StretchMenu {
         }
     }
 
-    private Activity         mActivity;
-    private View             mUnityView;
+    private Activity           mActivity;
+    private View               mUnityView;
     private OverlayFrameLayout mOverlay;
-    private ScrollView       mScroll;
-    private LinearLayout     mPanel;
-    private Button           mToggleBtn;
-    private ImageView        mMotionBlurLayer;
-    private View             mTintLayer;
-    private View             mGuidesLayer;
-    private ImageView        mGarlandLayer;
-    private TextView         mFpsHudView;
-    private LinearLayout     mKeystrokesBox;
-    private TextView         mKeyUp, mKeyLeft, mKeyDown, mKeyRight, mKeyTap;
+    private ScrollView         mScroll;
+    private LinearLayout       mPanel;
+    private Button             mToggleBtn;
+    private ImageView          mMotionBlurLayer;
+    private View               mTintLayer;
+    private View               mGuidesLayer;
+    private ImageView          mGarlandLayer;
+    private TextView           mFpsHudView;
+    private LinearLayout       mKeystrokesBox;
+    private TextView           mKeyUp, mKeyLeft, mKeyDown, mKeyRight, mKeyTap;
 
-    private Bitmap           mBlurBitmap;
-    private Bitmap           mGarlandBitmap;
-    private boolean          mVisible = false;
-    private boolean          mBlurBusy = false;
-    private boolean          mResizingPanel = false;
-    private float            mResizeStartX, mResizeStartY;
-    private int              mResizeStartW, mResizeStartH;
-    private long             mLastBtnTapTime = 0L;
-    private float            mGestureStartX, mGestureStartY;
-    private long             mGestureStartTime = 0L;
+    private Bitmap             mBlurBitmap;
+    private Bitmap             mGarlandBitmap;
+    private boolean            mVisible = false;
+    private boolean            mBlurBusy = false;
+    private boolean            mResizingPanel = false;
+    private float              mResizeStartX, mResizeStartY;
+    private int                mResizeStartW, mResizeStartH;
+    private long               mLastBtnTapTime = 0L;
+    private float              mGestureStartX, mGestureStartY;
+    private long               mGestureStartTime = 0L;
 
-    private int              mFrameCount = 0;
-    private long             mLastFpsTime = 0L;
-    private int              mCurrentFps = 0;
+    private int                mFrameCount = 0;
+    private long               mLastFpsTime = 0L;
+    private int                mCurrentFps = 0;
 
-    private final Handler    mHandler = new Handler(Looper.getMainLooper());
+    private final Handler      mHandler = new Handler(Looper.getMainLooper());
 
-    private int              mScaleX       = 100;
-    private int              mScaleY       = 100;
-    private int              mZoomPct      = 100;
-    private boolean          mMirrorX      = false;
-    private boolean          mFlip180      = false;
-    private boolean          mBlurEnabled  = false;
-    private int              mBlurStrength = 45;
-    private int              mFpsCap       = 0;
-    private int              mResScaleMode = 0;
-    private int              mTintMode     = 0;
-    private int              mTintStr      = 20;
-    private boolean          mFpsHud       = true;
-    private boolean          mKeepScreenOn = true;
-    private boolean          mLaneGuides   = false;
-    private boolean          mHapticOn     = false;
-    private boolean          mStealthBtn   = false;
-    private boolean          mGarlandOn    = false;
-    private int              mGarlandMode  = 0;
-    private int              mGarlandSpd   = 50;
-    private int              mGarlandSize  = 100;
-    private int              mPanelWDp     = 278;
-    private int              mPanelHDp     = 410;
-    private int              mTheme        = 0;
-    private boolean          mKeystrokesOn = false;
-    private int              mKeyStyle     = 0; // 0=WASD, 1=Arrows
-    private boolean          mPositionsLocked = false;
-    private float            mKeysX        = -1f;
-    private float            mKeysY        = -1f;
-    private float            mHudX         = -1f;
-    private float            mHudY         = -1f;
-    private float            mGarlandPhase = 0f;
+    private int                mScaleX        = 100;
+    private int                mScaleY        = 100;
+    private int                mZoomPct       = 100;
+    private boolean            mMirrorX       = false;
+    private boolean            mFlip180       = false;
+    private boolean            mBlurEnabled   = false;
+    private int                mBlurStrength  = 45;
+    private int                mFpsCap        = 0;
+    private int                mResScaleMode  = 0;
+    private int                mTintMode      = 0;
+    private int                mTintStr       = 20;
+    private boolean            mFpsHud        = true;
+    private boolean            mKeepScreenOn  = true;
+    private boolean            mLaneGuides    = false;
+    private boolean            mHapticOn      = false;
+    private boolean            mStealthBtn    = false;
+    private boolean            mGarlandOn     = false;
+    private int                mGarlandMode   = 0;
+    private int                mGarlandSpd    = 50;
+    private int                mGarlandSize   = 100;
+    private int                mPanelWDp      = 278;
+    private int                mPanelHDp      = 410;
+    private int                mTheme         = 0;
+    private boolean            mKeystrokesOn  = false;
+    private int                mKeyStyle      = 0;
+    private boolean            mPositionsLocked = false;
+    private float              mKeysX         = -1f;
+    private float              mKeysY         = -1f;
+    private float              mHudX          = -1f;
+    private float              mHudY          = -1f;
+    private float              mGarlandPhase  = 0f;
 
     private final Choreographer.FrameCallback mFpsCallback = new Choreographer.FrameCallback() {
         @Override
@@ -412,26 +411,22 @@ public class StretchMenu {
         mOverlay.setTag("substretch_overlay");
         mOverlay.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
 
-        // 1. Motion blur layer
         mMotionBlurLayer = new ImageView(a);
         mMotionBlurLayer.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
         mMotionBlurLayer.setScaleType(ImageView.ScaleType.FIT_XY);
         mMotionBlurLayer.setVisibility(View.GONE);
         mOverlay.addView(mMotionBlurLayer);
 
-        // 2. Tint layer
         mTintLayer = new View(a);
         mTintLayer.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
         mTintLayer.setVisibility(View.GONE);
         mOverlay.addView(mTintLayer);
 
-        // 3. Lane guides layer
         mGuidesLayer = new View(a);
         mGuidesLayer.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
         mGuidesLayer.setVisibility(View.GONE);
         mOverlay.addView(mGuidesLayer);
 
-        // 4. Garland layer
         mGarlandLayer = new ImageView(a);
         FrameLayout.LayoutParams gLP = new FrameLayout.LayoutParams(-1, (int)(54 * dp));
         gLP.gravity = Gravity.TOP;
@@ -440,7 +435,6 @@ public class StretchMenu {
         mGarlandLayer.setVisibility(View.GONE);
         mOverlay.addView(mGarlandLayer);
 
-        // 5. Live FPS HUD
         mFpsHudView = new TextView(a);
         mFpsHudView.setText("FPS: --");
         mFpsHudView.setTextColor(pal[2]);
@@ -457,11 +451,9 @@ public class StretchMenu {
         mFpsHudView.setLayoutParams(hudLP);
         mOverlay.addView(mFpsHudView);
 
-        // 6. Keystrokes HUD (WASD / Arrows)
         buildKeystrokesHud(a, pal, dp);
         mOverlay.addView(mKeystrokesBox);
 
-        // 7. Toggle button
         mToggleBtn = new Button(a);
         mToggleBtn.setText("⚡");
         mToggleBtn.setTextSize(18);
@@ -473,7 +465,6 @@ public class StretchMenu {
         tLP.gravity = Gravity.TOP | Gravity.LEFT;
         mToggleBtn.setLayoutParams(tLP);
 
-        // 8. Resizable Scrollable Panel
         mScroll = new ScrollView(a);
         FrameLayout.LayoutParams sLP = new FrameLayout.LayoutParams(
                 (int)(mPanelWDp * dp), (int)(mPanelHDp * dp));
@@ -487,7 +478,6 @@ public class StretchMenu {
         mPanel.setPadding((int)(14 * dp), (int)(14 * dp), (int)(14 * dp), (int)(14 * dp));
         mPanel.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
 
-        // Title
         TextView title = new TextView(a);
         title.setText("⚡ Subway Mod Menu");
         title.setTextColor(pal[2]);
@@ -498,7 +488,6 @@ public class StretchMenu {
         title.setLayoutParams(titleLP);
         mPanel.addView(title);
 
-        // Theme & Lock
         mPanel.addView(sectionLabel(a, "ОФОРМЛЕНИЕ И ПОЗИЦИИ", pal[4], dp));
         LinearLayout themeRow = new LinearLayout(a);
         themeRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -602,7 +591,6 @@ public class StretchMenu {
         });
         mPanel.addView(stealthCb);
 
-        // Keystrokes settings
         mPanel.addView(divider(a, pal[2], dp));
         mPanel.addView(sectionLabel(a, "KEYSTROKES (СВАЙПЫ / ТАПЫ)", pal[4], dp));
 
@@ -644,7 +632,6 @@ public class StretchMenu {
         keyStyleSpinner.setLayoutParams(kspLP);
         mPanel.addView(keyStyleSpinner);
 
-        // Garland settings
         mPanel.addView(divider(a, pal[2], dp));
         mPanel.addView(sectionLabel(a, "ГИРЛЯНДА", pal[4], dp));
 
@@ -695,7 +682,6 @@ public class StretchMenu {
             savePrefs(a);
         }));
 
-        // Screen stretch & camera
         mPanel.addView(divider(a, pal[2], dp));
         mPanel.addView(sectionLabel(a, "ЭКРАН И КАМЕРА", pal[4], dp));
         mPanel.addView(sliderRow(a, "Ширина (X)", 50, 200, mScaleX, "%", pal[2], pal[4], dp, val -> {
@@ -755,7 +741,6 @@ public class StretchMenu {
         camRow.addView(flipBtn);
         mPanel.addView(camRow);
 
-        // FPS Cap & Resolution
         mPanel.addView(divider(a, pal[2], dp));
         mPanel.addView(sectionLabel(a, "FPS CAP И РЕНДЕР", pal[4], dp));
 
@@ -806,7 +791,6 @@ public class StretchMenu {
         }
         mPanel.addView(resRow);
 
-        // Motion Blur & Color Filter
         mPanel.addView(divider(a, pal[2], dp));
         mPanel.addView(sectionLabel(a, "MOTION BLUR И ФИЛЬТРЫ", pal[4], dp));
 
@@ -863,7 +847,6 @@ public class StretchMenu {
             applyTintOverlay();
         }));
 
-        // Volume & Toggles
         mPanel.addView(divider(a, pal[2], dp));
         mPanel.addView(sectionLabel(a, "ЗВУК И ПОМОЩНИКИ", pal[4], dp));
 
@@ -926,7 +909,6 @@ public class StretchMenu {
         });
         mPanel.addView(keepOnCb);
 
-        // Presets
         mPanel.addView(divider(a, pal[2], dp));
         mPanel.addView(sectionLabel(a, "ПРЕСЕТЫ ЭКРАНА", pal[4], dp));
         LinearLayout presets = new LinearLayout(a);
@@ -959,7 +941,6 @@ public class StretchMenu {
         }
         mPanel.addView(presets);
 
-        // Reset button
         Button reset = new Button(a);
         reset.setText("↺ Сброс всех настроек");
         reset.setTextSize(11);
@@ -1005,7 +986,6 @@ public class StretchMenu {
         });
         mPanel.addView(reset);
 
-        // PC-like corner resize handle
         TextView resizeHandle = new TextView(a);
         resizeHandle.setText("↘ Тяни край для масштаба окна");
         resizeHandle.setTextColor(pal[2]);
@@ -1207,12 +1187,8 @@ public class StretchMenu {
         } else {
             if (mToggleBtn != null) DragHelper.attach(mToggleBtn);
             if (mPanel != null) DragHelper.attach(mPanel);
-            if (mKeystrokesBox != null) {
-                attachSavingDrag(mKeystrokesBox, true);
-            }
-            if (mFpsHudView != null) {
-                attachSavingDrag(mFpsHudView, false);
-            }
+            if (mKeystrokesBox != null) attachSavingDrag(mKeystrokesBox, true);
+            if (mFpsHudView != null) attachSavingDrag(mFpsHudView, false);
         }
     }
 
@@ -1421,23 +1397,6 @@ public class StretchMenu {
     }
 
     void applyFpsCap(Activity a) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && a != null) {
-            try {
-                Window w = a.getWindow();
-                if (w != null && w.getDecorView() != null) {
-                    Surface s = w.getDecorView().getHolder() != null
-                            ? w.getDecorView().getHolder().getSurface() : null;
-                    if (s != null && s.isValid()) {
-                        float rate = mFpsCap > 0 ? (float) mFpsCap : 0f;
-                        int compat = mFpsCap > 0
-                                ? Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE
-                                : Surface.FRAME_RATE_COMPATIBILITY_DEFAULT;
-                        s.setFrameRate(rate, compat);
-                    }
-                }
-            } catch (Throwable ignored) {}
-        }
-
         if (mUnityView == null) mUnityView = findUnityView(a);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && mUnityView instanceof SurfaceView) {
             try {
@@ -1660,7 +1619,6 @@ public class StretchMenu {
             .apply();
     }
 
-    // ── UI helpers ────────────────────────────────────────────────────
     interface OnVal { void onChange(int v); }
 
     TextView sectionLabel(Activity a, String text, int color, float dp) {
@@ -1745,4 +1703,4 @@ public class StretchMenu {
         d.setCornerRadius(radiusPx);
         b.setBackground(d);
     }
-    }
+                    }
