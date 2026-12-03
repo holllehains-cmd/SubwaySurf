@@ -43,6 +43,8 @@ import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+
 public class StretchMenu {
 
     static final String TAG   = "SubStretch";
@@ -258,7 +260,9 @@ public class StretchMenu {
         public void run() {
             if (mBlurEnabled && mBlurStrength > 0 && mActivity != null && !mActivity.isFinishing()) {
                 captureBlurFrame();
-                mHandler.postDelayed(this, getFrameIntervalMs());
+                // Чуть реже, чем каждый кадр — мягче шлейф, меньше нагрузка
+                long interval = Math.max(32L, getFrameIntervalMs());
+                mHandler.postDelayed(this, interval);
             } else if (mMotionBlurLayer != null) {
                 mMotionBlurLayer.setVisibility(View.GONE);
             }
@@ -1740,22 +1744,23 @@ public class StretchMenu {
         int h = mOverlay.getHeight();
         if (w <= 0 || h <= 0) return;
 
-        // Более высокое разрешение для заметного эффекта
-        int bw = Math.max(160, w / 2);
-        int bh = Math.max(160, h / 2);
+        // Среднее разрешение — меньше шума и не слишком тяжёлое
+        int bw = Math.max(120, w / 3);
+        int bh = Math.max(120, h / 3);
         if (mBlurBitmap == null || mBlurBitmap.getWidth() != bw || mBlurBitmap.getHeight() != bh) {
             if (mBlurBitmap != null && !mBlurBitmap.isRecycled()) mBlurBitmap.recycle();
             mBlurBitmap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
         }
 
-        float alpha = Math.min(0.85f, 0.25f + (mBlurStrength / 100f) * 0.6f);
+        // Более мягкое размытие (не резкие шлейфы)
+        float alpha = Math.min(0.55f, 0.12f + (mBlurStrength / 100f) * 0.43f);
         mMotionBlurLayer.setAlpha(alpha);
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
 
         mBlurBusy = true;
 
-        // Сначала пробуем скопировать Unity SurfaceView (это даёт реальный кадр игры)
+        // Только Unity SurfaceView — меню и HUD не попадают в блюр
         View unity = mUnityView != null ? mUnityView : findUnityView(mActivity);
         if (unity instanceof SurfaceView) {
             SurfaceView sv = (SurfaceView) unity;
@@ -1771,9 +1776,12 @@ public class StretchMenu {
             } catch (Throwable ignored) {}
         }
 
-        // Запасной вариант — копируем всё окно
+        // Если SurfaceView недоступен — временно прячем наш UI, копируем окно, возвращаем UI
+        final ArrayList<View> hidden = new ArrayList<>();
         try {
+            hideOverlayForCapture(hidden);
             PixelCopy.request(mActivity.getWindow(), mBlurBitmap, copyResult -> {
+                restoreOverlayAfterCapture(hidden);
                 mBlurBusy = false;
                 if (copyResult == PixelCopy.SUCCESS && mBlurEnabled && mMotionBlurLayer != null) {
                     mMotionBlurLayer.setImageBitmap(mBlurBitmap);
@@ -1781,8 +1789,26 @@ public class StretchMenu {
                 }
             }, mHandler);
         } catch (Exception e) {
+            restoreOverlayAfterCapture(hidden);
             mBlurBusy = false;
         }
+    }
+
+    void hideOverlayForCapture(ArrayList<View> hidden) {
+        View[] views = {mScroll, mToggleBtn, mFpsHudView, mKeystrokesBox, mGuidesLayer, mGarlandLayer, mCrosshairLayer, mTintLayer};
+        for (View v : views) {
+            if (v != null && v.getVisibility() == View.VISIBLE) {
+                v.setVisibility(View.INVISIBLE);
+                hidden.add(v);
+            }
+        }
+    }
+
+    void restoreOverlayAfterCapture(ArrayList<View> hidden) {
+        for (View v : hidden) {
+            if (v != null) v.setVisibility(View.VISIBLE);
+        }
+        hidden.clear();
     }
 
     void applyTintOverlay() {
@@ -2137,4 +2163,4 @@ public class StretchMenu {
         d.setCornerRadius(radiusPx);
         b.setBackground(d);
     }
-                                                                           }
+                                                              }
