@@ -43,8 +43,6 @@ import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 
-import java.util.ArrayList;
-
 public class StretchMenu {
 
     static final String TAG   = "SubStretch";
@@ -66,18 +64,6 @@ public class StretchMenu {
     static final String K_GUIDES     = "lane_guides";
     static final String K_HAPTIC     = "haptic_on";
     static final String K_STEALTH    = "stealth_btn";
-    static final String K_TRIPLE_TAP = "triple_tap_open";
-    static final String K_MENU_ALPHA = "menu_alpha";
-    static final String K_FPS_SIZE   = "fps_size";
-    static final String K_KEYS_SCALE = "keys_scale";
-    static final String K_GUIDES_A   = "guides_alpha";
-    static final String K_GUIDES_C   = "guides_color";
-    static final String K_GUIDES_T   = "guides_thick";
-    static final String K_CROSS      = "crosshair";
-    static final String K_CROSS_S    = "crosshair_size";
-    static final String K_PRESET1    = "preset_1";
-    static final String K_PRESET2    = "preset_2";
-    static final String K_PRESET3    = "preset_3";
     static final String K_GARLAND_ON = "garland_on";
     static final String K_GAR_MODE   = "garland_mode";
     static final String K_GAR_SPD    = "garland_spd";
@@ -95,7 +81,7 @@ public class StretchMenu {
 
     private static final int[] FPS_CAPS = {0, 30, 45, 60, 90, 120};
     private static final String[] FPS_LABELS = {
-        "Без лимита (как в игре)", "Лимит 30", "Лимит 45", "Лимит 60", "Лимит 90", "Лимит 120"
+        "Без лимита", "30 FPS", "45 FPS", "60 FPS", "90 FPS", "120 FPS"
     };
 
     private static final int[][] THEMES = {
@@ -168,7 +154,6 @@ public class StretchMenu {
     private View               mTintLayer;
     private View               mGuidesLayer;
     private ImageView          mGarlandLayer;
-    private View               mCrosshairLayer;
     private TextView           mFpsHudView;
     private LinearLayout       mKeystrokesBox;
     private TextView           mKeyUp, mKeyLeft, mKeyDown, mKeyRight, mKeyTap;
@@ -181,20 +166,8 @@ public class StretchMenu {
     private float              mResizeStartX, mResizeStartY;
     private int                mResizeStartW, mResizeStartH;
     private long               mLastBtnTapTime = 0L;
-    private int                mTapCount = 0;
-    private long               mLastTapTime = 0L;
     private float              mGestureStartX, mGestureStartY;
     private long               mGestureStartTime = 0L;
-    private boolean            mTripleTapOpen = true;   // тройной тап открывает меню
-    private int                mMenuAlpha     = 100;  // прозрачность меню %
-    private int                mFpsSize       = 11;   // размер текста FPS
-    private int                mKeysScale     = 100;  // масштаб клавиш %
-    private int                mGuidesAlpha   = 70;   // прозрачность полос %
-    private int                mGuidesColor   = 0;    // 0=белый 1=красный 2=зелёный 3=голубой
-    private int                mGuidesThick   = 3;    // толщина полос
-    private boolean            mCrosshair     = false;
-    private int                mCrosshairSize = 20;
-    private boolean            mHideAllUi     = false;
 
     private int                mFrameCount = 0;
     private long               mLastFpsTime = 0L;
@@ -222,7 +195,7 @@ public class StretchMenu {
     private int                mGarlandMode   = 0;
     private int                mGarlandSpd    = 50;
     private int                mGarlandSize   = 100;
-    private int                mPanelWDp      = 240;
+    private int                mPanelWDp      = 278;
     private int                mPanelHDp      = 410;
     private int                mTheme         = 0;
     private boolean            mKeystrokesOn  = false;
@@ -260,9 +233,7 @@ public class StretchMenu {
         public void run() {
             if (mBlurEnabled && mBlurStrength > 0 && mActivity != null && !mActivity.isFinishing()) {
                 captureBlurFrame();
-                // Чуть реже, чем каждый кадр — мягче шлейф, меньше нагрузка
-                long interval = Math.max(32L, getFrameIntervalMs());
-                mHandler.postDelayed(this, interval);
+                mHandler.postDelayed(this, getFrameIntervalMs());
             } else if (mMotionBlurLayer != null) {
                 mMotionBlurLayer.setVisibility(View.GONE);
             }
@@ -357,11 +328,9 @@ public class StretchMenu {
         applyFpsCap(a);
         applyTintOverlay();
         applyLaneGuides(a);
-        applyCrosshair(a);
         applyFpsHud();
         applyKeystrokesVisibility();
         applyKeystrokesLabels();
-        applyKeystrokesScale(a.getResources().getDisplayMetrics().density);
         applyKeepScreenOn(a);
         applyStealthBtn();
         applyLockState();
@@ -407,25 +376,6 @@ public class StretchMenu {
                 mGestureStartY = y;
                 mGestureStartTime = System.currentTimeMillis();
                 if (mHapticOn) triggerHaptic(a);
-
-                // Тройной тап для открытия/закрытия меню
-                if (mTripleTapOpen) {
-                    long now = System.currentTimeMillis();
-                    if (now - mLastTapTime < 400L) {
-                        mTapCount++;
-                    } else {
-                        mTapCount = 1;
-                    }
-                    mLastTapTime = now;
-
-                    if (mTapCount >= 3) {
-                        mTapCount = 0;
-                        togglePanelAnimated(mScroll, dp);
-                        if (mHapticOn) triggerHaptic(a);
-                    }
-                }
-
-                // Старая логика скрытой кнопки (двойной тап справа сверху)
                 if (mStealthBtn && mOverlay != null && x > mOverlay.getWidth() * 0.75f && y < mOverlay.getHeight() * 0.25f) {
                     long now = System.currentTimeMillis();
                     if (now - mLastBtnTapTime < 350L) {
@@ -477,11 +427,6 @@ public class StretchMenu {
         mGuidesLayer.setVisibility(View.GONE);
         mOverlay.addView(mGuidesLayer);
 
-        mCrosshairLayer = new View(a);
-        mCrosshairLayer.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
-        mCrosshairLayer.setVisibility(View.GONE);
-        mOverlay.addView(mCrosshairLayer);
-
         mGarlandLayer = new ImageView(a);
         FrameLayout.LayoutParams gLP = new FrameLayout.LayoutParams(-1, (int)(54 * dp));
         gLP.gravity = Gravity.TOP;
@@ -493,7 +438,7 @@ public class StretchMenu {
         mFpsHudView = new TextView(a);
         mFpsHudView.setText("FPS: --");
         mFpsHudView.setTextColor(pal[2]);
-        mFpsHudView.setTextSize(mFpsSize);
+        mFpsHudView.setTextSize(11);
         mFpsHudView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         mFpsHudView.setPadding((int)(8 * dp), (int)(4 * dp), (int)(8 * dp), (int)(4 * dp));
         GradientDrawable hudBg = new GradientDrawable();
@@ -534,7 +479,7 @@ public class StretchMenu {
         mPanel.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
 
         TextView title = new TextView(a);
-        title.setText("⚡ SubStretch Menu");
+        title.setText("⚡ Subway Mod Menu");
         title.setTextColor(pal[2]);
         title.setTextSize(14);
         title.setTypeface(null, Typeface.BOLD);
@@ -543,14 +488,14 @@ public class StretchMenu {
         title.setLayoutParams(titleLP);
         mPanel.addView(title);
 
-        mPanel.addView(sectionLabel(a, "ВНЕШНИЙ ВИД И ПОЗИЦИИ", pal[4], dp));
+        mPanel.addView(sectionLabel(a, "ОФОРМЛЕНИЕ И ПОЗИЦИИ", pal[4], dp));
         LinearLayout themeRow = new LinearLayout(a);
         themeRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams trLP = new LinearLayout.LayoutParams(-1, -2);
         trLP.bottomMargin = (int)(6 * dp);
         themeRow.setLayoutParams(trLP);
 
-        String[] themeNames = {"Кибер", "Неон", "Золото"};
+        String[] themeNames = {"Cyber", "Neon", "Gold"};
         for (int i = 0; i < themeNames.length; i++) {
             final int idx = i;
             Button tb = new Button(a);
@@ -572,7 +517,7 @@ public class StretchMenu {
         mPanel.addView(themeRow);
 
         Button lockBtn = new Button(a);
-        lockBtn.setText(mPositionsLocked ? "🔒 Позиции заблокированы" : "🔓 Позиции разблокированы");
+        lockBtn.setText(mPositionsLocked ? "🔒 Позиции: ЗАБЛОКИРОВАНЫ" : "🔓 Позиции: РАЗБЛОКИРОВАНЫ");
         lockBtn.setTextSize(10);
         lockBtn.setAllCaps(false);
         lockBtn.setTextColor(Color.WHITE);
@@ -595,7 +540,7 @@ public class StretchMenu {
         posResetRow.setLayoutParams(prrLP);
 
         Button centerKeysBtn = new Button(a);
-        centerKeysBtn.setText("Клавиши по центру");
+        centerKeysBtn.setText("Keys центр");
         centerKeysBtn.setTextSize(10);
         centerKeysBtn.setAllCaps(false);
         centerKeysBtn.setTextColor(Color.WHITE);
@@ -615,7 +560,7 @@ public class StretchMenu {
         posResetRow.addView(centerKeysBtn);
 
         Button resetPosBtn = new Button(a);
-        resetPosBtn.setText("Сбросить позиции");
+        resetPosBtn.setText("Сброс HUD");
         resetPosBtn.setTextSize(10);
         resetPosBtn.setAllCaps(false);
         resetPosBtn.setTextColor(Color.WHITE);
@@ -635,7 +580,7 @@ public class StretchMenu {
         mPanel.addView(posResetRow);
 
         CheckBox stealthCb = new CheckBox(a);
-        stealthCb.setText("Скрыть кнопку (двойной тап справа сверху)");
+        stealthCb.setText("Скрыть кнопку (2x тап вверху справа)");
         stealthCb.setTextColor(Color.WHITE);
         stealthCb.setTextSize(10);
         stealthCb.setChecked(mStealthBtn);
@@ -646,22 +591,11 @@ public class StretchMenu {
         });
         mPanel.addView(stealthCb);
 
-        CheckBox tripleTapCb = new CheckBox(a);
-        tripleTapCb.setText("Тройной тап = открыть/закрыть меню");
-        tripleTapCb.setTextColor(Color.WHITE);
-        tripleTapCb.setTextSize(10);
-        tripleTapCb.setChecked(mTripleTapOpen);
-        tripleTapCb.setOnCheckedChangeListener((b, c) -> {
-            mTripleTapOpen = c;
-            savePrefs(a);
-        });
-        mPanel.addView(tripleTapCb);
-
         mPanel.addView(divider(a, pal[2], dp));
-        mPanel.addView(sectionLabel(a, "КЛАВИШИ (СВАЙПЫ И ТАПЫ)", pal[4], dp));
+        mPanel.addView(sectionLabel(a, "KEYSTROKES (СВАЙПЫ / ТАПЫ)", pal[4], dp));
 
         Button keysToggle = new Button(a);
-        keysToggle.setText(mKeystrokesOn ? "Клавиши: ВКЛ" : "Клавиши: ВЫКЛ");
+        keysToggle.setText(mKeystrokesOn ? "Keystrokes: ВКЛ" : "Keystrokes: ВЫКЛ");
         keysToggle.setTextSize(11);
         keysToggle.setAllCaps(false);
         keysToggle.setTextColor(Color.WHITE);
@@ -672,14 +606,14 @@ public class StretchMenu {
         keysToggle.setOnClickListener(v -> {
             mKeystrokesOn = !mKeystrokesOn;
             savePrefs(a);
-            keysToggle.setText(mKeystrokesOn ? "Клавиши: ВКЛ" : "Клавиши: ВЫКЛ");
+            keysToggle.setText(mKeystrokesOn ? "Keystrokes: ВКЛ" : "Keystrokes: ВЫКЛ");
             styleBtn(keysToggle, mKeystrokesOn ? pal[2] : pal[1], pal[3], (int)(8 * dp));
             applyKeystrokesVisibility();
         });
         mPanel.addView(keysToggle);
 
         Spinner keyStyleSpinner = new Spinner(a);
-        String[] keyStyles = {"Раскладка WASD", "Раскладка стрелки"};
+        String[] keyStyles = {"Раскладка: WASD", "Раскладка: Стрелочки"};
         ArrayAdapter<String> ksAdapter = new ArrayAdapter<>(a, android.R.layout.simple_spinner_item, keyStyles);
         ksAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         keyStyleSpinner.setAdapter(ksAdapter);
@@ -699,7 +633,7 @@ public class StretchMenu {
         mPanel.addView(keyStyleSpinner);
 
         mPanel.addView(divider(a, pal[2], dp));
-        mPanel.addView(sectionLabel(a, "ГИРЛЯНДА СВЕРХУ", pal[4], dp));
+        mPanel.addView(sectionLabel(a, "ГИРЛЯНДА", pal[4], dp));
 
         Button garBtn = new Button(a);
         garBtn.setText(mGarlandOn ? "Гирлянда: ВКЛ" : "Гирлянда: ВЫКЛ");
@@ -721,7 +655,7 @@ public class StretchMenu {
         mPanel.addView(garBtn);
 
         Spinner garSpinner = new Spinner(a);
-        String[] garModes = {"RGB", "Кибер", "Неон", "Золото", "Мигание", "Пульс"};
+        String[] garModes = {"Гирлянда: RGB", "Гирлянда: Cyber", "Гирлянда: Neon", "Гирлянда: Gold"};
         ArrayAdapter<String> garAdapter = new ArrayAdapter<>(a, android.R.layout.simple_spinner_item, garModes);
         garAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         garSpinner.setAdapter(garAdapter);
@@ -749,7 +683,7 @@ public class StretchMenu {
         }));
 
         mPanel.addView(divider(a, pal[2], dp));
-        mPanel.addView(sectionLabel(a, "РАСТЯЖЕНИЕ ЭКРАНА", pal[4], dp));
+        mPanel.addView(sectionLabel(a, "ЭКРАН И КАМЕРА", pal[4], dp));
         mPanel.addView(sliderRow(a, "Ширина (X)", 50, 200, mScaleX, "%", pal[2], pal[4], dp, val -> {
             mScaleX = val;
             savePrefs(a);
@@ -773,7 +707,7 @@ public class StretchMenu {
         camRow.setLayoutParams(camLP);
 
         Button mirrorBtn = new Button(a);
-        mirrorBtn.setText(mMirrorX ? "Зеркало: ВКЛ" : "Зеркало: ВЫКЛ");
+        mirrorBtn.setText(mMirrorX ? "Зеркало: ВКЛ" : "Зеркало");
         mirrorBtn.setTextSize(10);
         mirrorBtn.setAllCaps(false);
         mirrorBtn.setTextColor(Color.WHITE);
@@ -790,7 +724,7 @@ public class StretchMenu {
         camRow.addView(mirrorBtn);
 
         Button flipBtn = new Button(a);
-        flipBtn.setText(mFlip180 ? "Переворот 180°: ВКЛ" : "Переворот 180°: ВЫКЛ");
+        flipBtn.setText(mFlip180 ? "180°: ВКЛ" : "Переворот 180°");
         flipBtn.setTextSize(10);
         flipBtn.setAllCaps(false);
         flipBtn.setTextColor(Color.WHITE);
@@ -808,7 +742,7 @@ public class StretchMenu {
         mPanel.addView(camRow);
 
         mPanel.addView(divider(a, pal[2], dp));
-        mPanel.addView(sectionLabel(a, "ОГРАНИЧЕНИЕ FPS И РАЗРЕШЕНИЕ", pal[4], dp));
+        mPanel.addView(sectionLabel(a, "FPS CAP И РЕНДЕР", pal[4], dp));
 
         Spinner fpsSpinner = new Spinner(a);
         ArrayAdapter<String> fpsAdapter = new ArrayAdapter<>(a, android.R.layout.simple_spinner_item, FPS_LABELS);
@@ -835,7 +769,7 @@ public class StretchMenu {
         resLP.bottomMargin = (int)(6 * dp);
         resRow.setLayoutParams(resLP);
 
-        String[] resLabels = {"Резкость 100%", "Пиксели 75%", "Пиксели 50%"};
+        String[] resLabels = {"100% рез.", "75% рез.", "50% рез."};
         for (int i = 0; i < resLabels.length; i++) {
             final int mode = i;
             Button rb = new Button(a);
@@ -858,10 +792,10 @@ public class StretchMenu {
         mPanel.addView(resRow);
 
         mPanel.addView(divider(a, pal[2], dp));
-        mPanel.addView(sectionLabel(a, "РАЗМЫТИЕ И ФИЛЬТРЫ", pal[4], dp));
+        mPanel.addView(sectionLabel(a, "MOTION BLUR И ФИЛЬТРЫ", pal[4], dp));
 
         Button blurToggle = new Button(a);
-        blurToggle.setText(mBlurEnabled ? "Размытие движения: ВКЛ" : "Размытие движения: ВЫКЛ");
+        blurToggle.setText(mBlurEnabled ? "Motion Blur: ВКЛ" : "Motion Blur: ВЫКЛ");
         blurToggle.setTextSize(11);
         blurToggle.setAllCaps(false);
         blurToggle.setTextColor(Color.WHITE);
@@ -872,14 +806,14 @@ public class StretchMenu {
         blurToggle.setOnClickListener(v -> {
             mBlurEnabled = !mBlurEnabled;
             savePrefs(a);
-            blurToggle.setText(mBlurEnabled ? "Размытие движения: ВКЛ" : "Размытие движения: ВЫКЛ");
+            blurToggle.setText(mBlurEnabled ? "Motion Blur: ВКЛ" : "Motion Blur: ВЫКЛ");
             styleBtn(blurToggle, mBlurEnabled ? pal[2] : pal[1], pal[3], (int)(8 * dp));
             if (mBlurEnabled) startMotionBlur();
             else stopMotionBlur();
         });
         mPanel.addView(blurToggle);
 
-        mPanel.addView(sliderRow(a, "Сила размытия", 0, 100, mBlurStrength, "%", pal[2], pal[4], dp, val -> {
+        mPanel.addView(sliderRow(a, "Интенсивность blur", 0, 100, mBlurStrength, "%", pal[2], pal[4], dp, val -> {
             mBlurStrength = val;
             savePrefs(a);
             if (mBlurEnabled && val == 0 && mMotionBlurLayer != null) {
@@ -914,96 +848,7 @@ public class StretchMenu {
         }));
 
         mPanel.addView(divider(a, pal[2], dp));
-        mPanel.addView(sectionLabel(a, "НАСТРОЙКА UI", pal[4], dp));
-
-        mPanel.addView(sliderRow(a, "Прозрачность меню", 30, 100, mMenuAlpha, "%", pal[2], pal[4], dp, val -> {
-            mMenuAlpha = val;
-            if (mScroll != null) mScroll.setAlpha(val / 100f);
-            savePrefs(a);
-        }));
-
-        mPanel.addView(sliderRow(a, "Размер FPS", 8, 18, mFpsSize, "sp", pal[2], pal[4], dp, val -> {
-            mFpsSize = val;
-            if (mFpsHudView != null) mFpsHudView.setTextSize(val);
-            savePrefs(a);
-        }));
-
-        mPanel.addView(sliderRow(a, "Масштаб клавиш", 50, 150, mKeysScale, "%", pal[2], pal[4], dp, val -> {
-            mKeysScale = val;
-            applyKeystrokesScale(dp);
-            savePrefs(a);
-        }));
-
-        mPanel.addView(sliderRow(a, "Прозрачность полос", 10, 100, mGuidesAlpha, "%", pal[2], pal[4], dp, val -> {
-            mGuidesAlpha = val;
-            applyLaneGuides(a);
-            savePrefs(a);
-        }));
-
-        mPanel.addView(sliderRow(a, "Толщина полос", 1, 8, mGuidesThick, "px", pal[2], pal[4], dp, val -> {
-            mGuidesThick = val;
-            applyLaneGuides(a);
-            savePrefs(a);
-        }));
-
-        Spinner guidesColorSp = new Spinner(a);
-        String[] gColors = {"Полосы: Белые", "Полосы: Красные", "Полосы: Зелёные", "Полосы: Голубые"};
-        ArrayAdapter<String> gcAdapter = new ArrayAdapter<>(a, android.R.layout.simple_spinner_item, gColors);
-        gcAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        guidesColorSp.setAdapter(gcAdapter);
-        guidesColorSp.setSelection(mGuidesColor);
-        guidesColorSp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
-                mGuidesColor = pos;
-                savePrefs(a);
-                applyLaneGuides(a);
-            }
-            @Override public void onNothingSelected(AdapterView<?> parent) {}
-        });
-        LinearLayout.LayoutParams gcLP = new LinearLayout.LayoutParams(-1, (int)(36 * dp));
-        gcLP.bottomMargin = (int)(4 * dp);
-        guidesColorSp.setLayoutParams(gcLP);
-        mPanel.addView(guidesColorSp);
-
-        CheckBox crossCb = new CheckBox(a);
-        crossCb.setText("Крестик в центре");
-        crossCb.setTextColor(Color.WHITE);
-        crossCb.setTextSize(11);
-        crossCb.setChecked(mCrosshair);
-        crossCb.setOnCheckedChangeListener((b, c) -> {
-            mCrosshair = c;
-            savePrefs(a);
-            applyCrosshair(a);
-        });
-        mPanel.addView(crossCb);
-
-        mPanel.addView(sliderRow(a, "Размер крестика", 10, 40, mCrosshairSize, "px", pal[2], pal[4], dp, val -> {
-            mCrosshairSize = val;
-            applyCrosshair(a);
-            savePrefs(a);
-        }));
-
-        Button hideAllBtn = new Button(a);
-        hideAllBtn.setText(mHideAllUi ? "Показать весь UI" : "Скрыть весь UI");
-        hideAllBtn.setTextSize(11);
-        hideAllBtn.setAllCaps(false);
-        hideAllBtn.setTextColor(Color.WHITE);
-        styleBtn(hideAllBtn, mHideAllUi ? 0xFF3A1018 : pal[1], mHideAllUi ? 0xFFE94560 : pal[3], (int)(8 * dp));
-        LinearLayout.LayoutParams haLP = new LinearLayout.LayoutParams(-1, (int)(34 * dp));
-        haLP.topMargin = (int)(6 * dp);
-        haLP.bottomMargin = (int)(4 * dp);
-        hideAllBtn.setLayoutParams(haLP);
-        hideAllBtn.setOnClickListener(v -> {
-            mHideAllUi = !mHideAllUi;
-            applyHideAllUi();
-            hideAllBtn.setText(mHideAllUi ? "Показать весь UI" : "Скрыть весь UI");
-            styleBtn(hideAllBtn, mHideAllUi ? 0xFF3A1018 : pal[1], mHideAllUi ? 0xFFE94560 : pal[3], (int)(8 * dp));
-            savePrefs(a);
-        });
-        mPanel.addView(hideAllBtn);
-
-        mPanel.addView(divider(a, pal[2], dp));
-        mPanel.addView(sectionLabel(a, "ЗВУК И ДОПОЛНИТЕЛЬНО", pal[4], dp));
+        mPanel.addView(sectionLabel(a, "ЗВУК И ПОМОЩНИКИ", pal[4], dp));
 
         AudioManager am = (AudioManager) a.getSystemService(Context.AUDIO_SERVICE);
         int maxVol = am != null ? Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)) : 15;
@@ -1018,7 +863,7 @@ public class StretchMenu {
         }));
 
         CheckBox hudCb = new CheckBox(a);
-        hudCb.setText("Показывать FPS");
+        hudCb.setText("Счётчик FPS на экране");
         hudCb.setTextColor(Color.WHITE);
         hudCb.setTextSize(11);
         hudCb.setChecked(mFpsHud);
@@ -1030,7 +875,7 @@ public class StretchMenu {
         mPanel.addView(hudCb);
 
         CheckBox guidesCb = new CheckBox(a);
-        guidesCb.setText("Показывать 3 полосы");
+        guidesCb.setText("Направляющие 3 полос");
         guidesCb.setTextColor(Color.WHITE);
         guidesCb.setTextSize(11);
         guidesCb.setChecked(mLaneGuides);
@@ -1065,14 +910,14 @@ public class StretchMenu {
         mPanel.addView(keepOnCb);
 
         mPanel.addView(divider(a, pal[2], dp));
-        mPanel.addView(sectionLabel(a, "ГОТОВЫЕ ПРЕСЕТЫ", pal[4], dp));
+        mPanel.addView(sectionLabel(a, "ПРЕСЕТЫ ЭКРАНА", pal[4], dp));
         LinearLayout presets = new LinearLayout(a);
         presets.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams presLP = new LinearLayout.LayoutParams(-1, -2);
         presLP.topMargin = (int)(4 * dp);
         presets.setLayoutParams(presLP);
 
-        String[][] ps = {{"Обычный", "100", "100"}, {"Широкий", "140", "100"}, {"Высокий", "100", "140"}, {"4:3", "133", "100"}};
+        String[][] ps = {{"Норм", "100", "100"}, {"Шире", "140", "100"}, {"Выше", "100", "140"}, {"4:3", "133", "100"}};
         for (String[] p : ps) {
             Button pb = new Button(a);
             pb.setText(p[0]);
@@ -1088,10 +933,7 @@ public class StretchMenu {
             pb.setOnClickListener(v -> {
                 mScaleX = px;
                 mScaleY = py;
-                mZoomPct = 100;          // сбрасываем зум, чтобы пресет работал чисто
-                mResScaleMode = 0;       // убираем пикселизацию
                 savePrefs(a);
-                applyResolutionScale(a);
                 applyTransform(a);
                 rebuildMenu(a);
             });
@@ -1099,66 +941,8 @@ public class StretchMenu {
         }
         mPanel.addView(presets);
 
-        // Слоты пользователя
-        TextView slotsLabel = new TextView(a);
-        slotsLabel.setText("Свои слоты");
-        slotsLabel.setTextColor(pal[4]);
-        slotsLabel.setTextSize(9);
-        slotsLabel.setTypeface(null, Typeface.BOLD);
-        LinearLayout.LayoutParams slLP = new LinearLayout.LayoutParams(-1, -2);
-        slLP.topMargin = (int)(8 * dp);
-        slLP.bottomMargin = (int)(4 * dp);
-        slotsLabel.setLayoutParams(slLP);
-        mPanel.addView(slotsLabel);
-
-        LinearLayout slotsRow = new LinearLayout(a);
-        slotsRow.setOrientation(LinearLayout.HORIZONTAL);
-        for (int i = 1; i <= 3; i++) {
-            final int slot = i;
-            Button saveBtn = new Button(a);
-            saveBtn.setText("Сохр." + slot);
-            saveBtn.setTextSize(9);
-            saveBtn.setAllCaps(false);
-            saveBtn.setTextColor(Color.WHITE);
-            LinearLayout.LayoutParams sbLP = new LinearLayout.LayoutParams(0, (int)(30 * dp), 1f);
-            sbLP.setMargins(2, 0, 2, 0);
-            saveBtn.setLayoutParams(sbLP);
-            styleBtn(saveBtn, pal[1], pal[3], (int)(8 * dp));
-            saveBtn.setOnClickListener(v -> {
-                savePreset(a, slot);
-                saveBtn.setText("✓ " + slot);
-                mHandler.postDelayed(() -> saveBtn.setText("Сохр." + slot), 1000);
-            });
-            slotsRow.addView(saveBtn);
-        }
-        mPanel.addView(slotsRow);
-
-        LinearLayout loadRow = new LinearLayout(a);
-        loadRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams lrLP = new LinearLayout.LayoutParams(-1, -2);
-        lrLP.topMargin = (int)(4 * dp);
-        loadRow.setLayoutParams(lrLP);
-        for (int i = 1; i <= 3; i++) {
-            final int slot = i;
-            Button loadBtn = new Button(a);
-            loadBtn.setText("Слот " + slot);
-            loadBtn.setTextSize(9);
-            loadBtn.setAllCaps(false);
-            loadBtn.setTextColor(Color.WHITE);
-            LinearLayout.LayoutParams lbLP = new LinearLayout.LayoutParams(0, (int)(30 * dp), 1f);
-            lbLP.setMargins(2, 0, 2, 0);
-            loadBtn.setLayoutParams(lbLP);
-            styleBtn(loadBtn, pal[2], pal[3], (int)(8 * dp));
-            loadBtn.setOnClickListener(v -> {
-                loadPreset(a, slot);
-                rebuildMenu(a);
-            });
-            loadRow.addView(loadBtn);
-        }
-        mPanel.addView(loadRow);
-
         Button reset = new Button(a);
-        reset.setText("↺ Сбросить всё");
+        reset.setText("↺ Сброс всех настроек");
         reset.setTextSize(11);
         reset.setAllCaps(false);
         reset.setTextColor(Color.WHITE);
@@ -1183,21 +967,11 @@ public class StretchMenu {
             mLaneGuides = false;
             mHapticOn = false;
             mStealthBtn = false;
-            mTripleTapOpen = true;
-            mMenuAlpha = 100;
-            mFpsSize = 11;
-            mKeysScale = 100;
-            mGuidesAlpha = 70;
-            mGuidesColor = 0;
-            mGuidesThick = 3;
-            mCrosshair = false;
-            mCrosshairSize = 20;
-            mHideAllUi = false;
             mGarlandOn = false;
             mGarlandMode = 0;
             mGarlandSpd = 50;
             mGarlandSize = 100;
-            mPanelWDp = 240;
+            mPanelWDp = 278;
             mPanelHDp = 410;
             mKeystrokesOn = false;
             mKeyStyle = 0;
@@ -1213,7 +987,7 @@ public class StretchMenu {
         mPanel.addView(reset);
 
         TextView resizeHandle = new TextView(a);
-        resizeHandle.setText("↘ Тяни за край, чтобы изменить размер меню");
+        resizeHandle.setText("↘ Тяни край для масштаба окна");
         resizeHandle.setTextColor(pal[2]);
         resizeHandle.setTextSize(10);
         resizeHandle.setGravity(Gravity.END);
@@ -1272,7 +1046,13 @@ public class StretchMenu {
                 mToggleBtn.setY((int)(80 * dp));
             }
         });
-        mScroll.post(() -> positionMenuNextToButton(dp));
+        mScroll.post(() -> {
+            ViewGroup par = (ViewGroup) mScroll.getParent();
+            if (par != null) {
+                mScroll.setX(par.getWidth() - mScroll.getWidth() - (int)(8 * dp));
+                mScroll.setY((int)(134 * dp));
+            }
+        });
         mFpsHudView.post(() -> {
             if (mHudX >= 0f) mFpsHudView.setX(mHudX);
             else mFpsHudView.setY((int)(26 * dp));
@@ -1379,13 +1159,6 @@ public class StretchMenu {
         if (mKeystrokesBox != null) {
             mKeystrokesBox.setVisibility(mKeystrokesOn ? View.VISIBLE : View.GONE);
         }
-    }
-
-    void applyKeystrokesScale(float dp) {
-        if (mKeystrokesBox == null) return;
-        float s = mKeysScale / 100f;
-        mKeystrokesBox.setScaleX(s);
-        mKeystrokesBox.setScaleY(s);
     }
 
     void highlightKey(TextView key, int activeColor) {
@@ -1503,56 +1276,20 @@ public class StretchMenu {
         }
     }
 
-    void positionMenuNextToButton(float dp) {
-        if (mScroll == null || mToggleBtn == null || mOverlay == null) return;
-
-        float margin = 8 * dp;
-        float btnX = mToggleBtn.getX();
-        float btnY = mToggleBtn.getY();
-        float btnW = mToggleBtn.getWidth();
-        float btnH = mToggleBtn.getHeight();
-        float menuW = mScroll.getWidth();
-        float menuH = mScroll.getHeight();
-        int parentW = mOverlay.getWidth();
-        int parentH = mOverlay.getHeight();
-
-        if (menuW <= 0 || parentW <= 0) return;
-
-        // Предпочитаем ставить меню слева от кнопки
-        float desiredX = btnX - menuW - margin;
-        float desiredY = btnY; // на одном уровне с кнопкой
-
-        // Если слева не влезает — ставим справа
-        if (desiredX < margin) {
-            desiredX = btnX + btnW + margin;
-        }
-
-        // Жёстко ограничиваем по экрану
-        desiredX = Math.max(margin, Math.min(desiredX, parentW - menuW - margin));
-        desiredY = Math.max(margin, Math.min(desiredY, parentH - menuH - margin));
-
-        mScroll.setX(desiredX);
-        mScroll.setY(desiredY);
-    }
-
     void togglePanelAnimated(View target, float dp) {
         mVisible = !mVisible;
         if (mVisible) {
-            // Каждый раз при открытии ставим меню рядом с кнопкой
-            positionMenuNextToButton(dp);
-
             target.setVisibility(View.VISIBLE);
             target.setPivotX(target.getWidth());
             target.setPivotY(0f);
             target.setScaleX(0.82f);
             target.setScaleY(0.82f);
             target.setTranslationY(-12 * dp);
-            float targetAlpha = mMenuAlpha / 100f;
             target.setAlpha(0f);
 
             AnimatorSet set = new AnimatorSet();
             set.playTogether(
-                ObjectAnimator.ofFloat(target, View.ALPHA, 0f, targetAlpha),
+                ObjectAnimator.ofFloat(target, View.ALPHA, 0f, 1f),
                 ObjectAnimator.ofFloat(target, View.SCALE_X, 0.82f, 1f),
                 ObjectAnimator.ofFloat(target, View.SCALE_Y, 0.82f, 1f),
                 ObjectAnimator.ofFloat(target, View.TRANSLATION_Y, -12 * dp, 0f)
@@ -1561,10 +1298,9 @@ public class StretchMenu {
             set.setInterpolator(new OvershootInterpolator(1.15f));
             set.start();
         } else {
-            float fromAlpha = mMenuAlpha / 100f;
             AnimatorSet set = new AnimatorSet();
             set.playTogether(
-                ObjectAnimator.ofFloat(target, View.ALPHA, fromAlpha, 0f),
+                ObjectAnimator.ofFloat(target, View.ALPHA, 1f, 0f),
                 ObjectAnimator.ofFloat(target, View.SCALE_X, 1f, 0.88f),
                 ObjectAnimator.ofFloat(target, View.SCALE_Y, 1f, 0.88f),
                 ObjectAnimator.ofFloat(target, View.TRANSLATION_Y, 0f, -10 * dp)
@@ -1624,10 +1360,6 @@ public class StretchMenu {
             palette = new int[]{0xFFFF007F, 0xFFC77DFF, 0xFF7209B7};
         } else if (mGarlandMode == 3) {
             palette = new int[]{0xFFFFB703, 0xFFFB8500, 0xFFFFEA00};
-        } else if (mGarlandMode == 4) { // мигание
-            palette = new int[]{0xFFFFFFFF, 0xFFAAAAAA};
-        } else if (mGarlandMode == 5) { // пульс
-            palette = new int[]{0xFFFF3B30, 0xFFFF9500, 0xFFFFCC00};
         } else {
             palette = new int[]{0xFFFF3B30, 0xFFFFCC00, 0xFF34C759, 0xFF007AFF, 0xFFAF52DE};
         }
@@ -1639,17 +1371,10 @@ public class StretchMenu {
 
         int idx = 0;
         for (float x = step * 0.5f; x < w; x += step) {
-            float wave;
-            if (mGarlandMode == 4) { // резкое мигание
-                wave = (Math.sin(mGarlandPhase * 3f) > 0) ? 1f : -0.6f;
-            } else if (mGarlandMode == 5) { // общий пульс
-                wave = (float) Math.sin(mGarlandPhase * 1.5f);
-            } else {
-                wave = (float) Math.sin(mGarlandPhase + idx * 0.7f);
-            }
+            float wave = (float) Math.sin(mGarlandPhase + idx * 0.7f);
             float alphaFactor = 0.45f + 0.55f * ((wave + 1f) * 0.5f);
             int baseColor = palette[idx % palette.length];
-            int alpha = Math.min(255, Math.max(40, Math.round(alphaFactor * 255f)));
+            int alpha = Math.min(255, Math.max(50, Math.round(alphaFactor * 255f)));
             bulb.setColor((alpha << 24) | (baseColor & 0x00FFFFFF));
             c.drawCircle(x, 3f + radius + 2f, radius, bulb);
             idx++;
@@ -1663,26 +1388,29 @@ public class StretchMenu {
         if (mUnityView == null) mUnityView = findUnityView(a);
         if (mUnityView == null) return;
 
-        // Если размеры ещё 0 — ждём и применяем позже
-        if (mUnityView.getWidth() <= 0 || mUnityView.getHeight() <= 0) {
-            mUnityView.post(() -> applyTransform(a));
-            return;
-        }
+        final float zoom = mZoomPct / 100f;
+        final float sx = (mScaleX / 100f) * zoom * (mMirrorX ? -1f : 1f);
+        final float sy = (mScaleY / 100f) * zoom * (mFlip180 ? -1f : 1f);
 
-        float zoom = mZoomPct / 100f;
-        float sx = (mScaleX / 100f) * zoom * (mMirrorX ? -1f : 1f);
-        float sy = (mScaleY / 100f) * zoom * (mFlip180 ? -1f : 1f);
-
-        mUnityView.setPivotX(mUnityView.getWidth() / 2f);
-        mUnityView.setPivotY(mUnityView.getHeight() / 2f);
-        mUnityView.setScaleX(sx);
-        mUnityView.setScaleY(sy);
-
-        // Форсируем перерисовку
-        mUnityView.invalidate();
-        if (mUnityView.getParent() instanceof View) {
-            ((View) mUnityView.getParent()).invalidate();
-        }
+        mUnityView.post(() -> {
+            if (mUnityView == null) return;
+            float w = mUnityView.getWidth();
+            float h = mUnityView.getHeight();
+            if (w <= 0f || h <= 0f) {
+                ViewGroup dec = a != null && a.getWindow() != null
+                        ? (ViewGroup) a.getWindow().getDecorView() : null;
+                if (dec != null) {
+                    w = dec.getWidth();
+                    h = dec.getHeight();
+                }
+            }
+            mUnityView.setPivotX(w / 2f);
+            mUnityView.setPivotY(h / 2f);
+            mUnityView.setScaleX(sx);
+            mUnityView.setScaleY(sy);
+            mUnityView.setTranslationX(0f);
+            mUnityView.setTranslationY(0f);
+        });
     }
 
     void applyFpsCap(Activity a) {
@@ -1744,71 +1472,30 @@ public class StretchMenu {
         int h = mOverlay.getHeight();
         if (w <= 0 || h <= 0) return;
 
-        // Среднее разрешение — меньше шума и не слишком тяжёлое
-        int bw = Math.max(120, w / 3);
-        int bh = Math.max(120, h / 3);
+        int bw = Math.max(64, w / 4);
+        int bh = Math.max(64, h / 4);
         if (mBlurBitmap == null || mBlurBitmap.getWidth() != bw || mBlurBitmap.getHeight() != bh) {
             if (mBlurBitmap != null && !mBlurBitmap.isRecycled()) mBlurBitmap.recycle();
             mBlurBitmap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
         }
 
-        // Более мягкое размытие (не резкие шлейфы)
-        float alpha = Math.min(0.55f, 0.12f + (mBlurStrength / 100f) * 0.43f);
+        float alpha = Math.min(0.75f, (mBlurStrength / 100f) * 0.75f);
         mMotionBlurLayer.setAlpha(alpha);
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-
-        mBlurBusy = true;
-
-        // Только Unity SurfaceView — меню и HUD не попадают в блюр
-        View unity = mUnityView != null ? mUnityView : findUnityView(mActivity);
-        if (unity instanceof SurfaceView) {
-            SurfaceView sv = (SurfaceView) unity;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && mActivity.getWindow() != null) {
+            mBlurBusy = true;
             try {
-                PixelCopy.request(sv, mBlurBitmap, copyResult -> {
+                PixelCopy.request(mActivity.getWindow(), mBlurBitmap, copyResult -> {
                     mBlurBusy = false;
                     if (copyResult == PixelCopy.SUCCESS && mBlurEnabled && mMotionBlurLayer != null) {
                         mMotionBlurLayer.setImageBitmap(mBlurBitmap);
                         mMotionBlurLayer.setVisibility(View.VISIBLE);
                     }
                 }, mHandler);
-                return;
-            } catch (Throwable ignored) {}
-        }
-
-        // Если SurfaceView недоступен — временно прячем наш UI, копируем окно, возвращаем UI
-        final ArrayList<View> hidden = new ArrayList<>();
-        try {
-            hideOverlayForCapture(hidden);
-            PixelCopy.request(mActivity.getWindow(), mBlurBitmap, copyResult -> {
-                restoreOverlayAfterCapture(hidden);
+            } catch (Exception e) {
                 mBlurBusy = false;
-                if (copyResult == PixelCopy.SUCCESS && mBlurEnabled && mMotionBlurLayer != null) {
-                    mMotionBlurLayer.setImageBitmap(mBlurBitmap);
-                    mMotionBlurLayer.setVisibility(View.VISIBLE);
-                }
-            }, mHandler);
-        } catch (Exception e) {
-            restoreOverlayAfterCapture(hidden);
-            mBlurBusy = false;
-        }
-    }
-
-    void hideOverlayForCapture(ArrayList<View> hidden) {
-        View[] views = {mScroll, mToggleBtn, mFpsHudView, mKeystrokesBox, mGuidesLayer, mGarlandLayer, mCrosshairLayer, mTintLayer};
-        for (View v : views) {
-            if (v != null && v.getVisibility() == View.VISIBLE) {
-                v.setVisibility(View.INVISIBLE);
-                hidden.add(v);
             }
         }
-    }
-
-    void restoreOverlayAfterCapture(ArrayList<View> hidden) {
-        for (View v : hidden) {
-            if (v != null) v.setVisibility(View.VISIBLE);
-        }
-        hidden.clear();
     }
 
     void applyTintOverlay() {
@@ -1826,108 +1513,24 @@ public class StretchMenu {
 
     void applyLaneGuides(Activity a) {
         if (mGuidesLayer == null || mOverlay == null) return;
-        if (!mLaneGuides) {
+        if (!mLaneGuides || mOverlay.getWidth() <= 0 || mOverlay.getHeight() <= 0) {
             mGuidesLayer.setVisibility(View.GONE);
             return;
         }
-
-        // Ждём, пока overlay получит реальные размеры
-        if (mOverlay.getWidth() <= 0 || mOverlay.getHeight() <= 0) {
-            mOverlay.post(() -> applyLaneGuides(a));
-            return;
-        }
-
-        int w = mOverlay.getWidth();
-        int h = mOverlay.getHeight();
-
+        int w = Math.max(64, mOverlay.getWidth() / 2);
+        int h = Math.max(64, mOverlay.getHeight() / 2);
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
-
-        int lineAlpha = Math.min(255, Math.max(20, Math.round(mGuidesAlpha / 100f * 220f)));
-        int fillAlpha = Math.min(80, Math.max(5, Math.round(mGuidesAlpha / 100f * 40f)));
-
-        int baseColor;
-        switch (mGuidesColor) {
-            case 1:  baseColor = 0x00FF3B30; break; // красный
-            case 2:  baseColor = 0x0034C759; break; // зелёный
-            case 3:  baseColor = 0x0000BBF9; break; // голубой
-            default: baseColor = 0x00FFFFFF; break; // белый
-        }
-
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor((lineAlpha << 24) | baseColor);
-        p.setStrokeWidth(Math.max(1f, mGuidesThick) * a.getResources().getDisplayMetrics().density);
-        p.setStyle(Paint.Style.STROKE);
-
-        // Три полосы: левая / центр / правая
-        float laneW = w / 3f;
-        c.drawLine(laneW, 0, laneW, h, p);
-        c.drawLine(laneW * 2, 0, laneW * 2, h, p);
-
-        // Лёгкая полупрозрачная заливка центральной полосы
-        Paint fill = new Paint();
-        fill.setColor((fillAlpha << 24) | baseColor);
-        c.drawRect(laneW, 0, laneW * 2, h, fill);
-
+        p.setColor(0x55FFFFFF);
+        p.setStrokeWidth(2f);
+        float l1 = w * 0.33f;
+        float l2 = w * 0.67f;
+        c.drawLine(l1, 0, l1, h, p);
+        c.drawLine(l2, 0, l2, h, p);
         android.graphics.drawable.BitmapDrawable bd = new android.graphics.drawable.BitmapDrawable(a.getResources(), bmp);
-        bd.setFilterBitmap(true);
         mGuidesLayer.setBackground(bd);
         mGuidesLayer.setVisibility(View.VISIBLE);
-    }
-
-    void applyCrosshair(Activity a) {
-        if (mCrosshairLayer == null || mOverlay == null) return;
-        if (!mCrosshair || mHideAllUi) {
-            mCrosshairLayer.setVisibility(View.GONE);
-            return;
-        }
-        if (mOverlay.getWidth() <= 0 || mOverlay.getHeight() <= 0) {
-            mOverlay.post(() -> applyCrosshair(a));
-            return;
-        }
-
-        int w = mOverlay.getWidth();
-        int h = mOverlay.getHeight();
-        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(bmp);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(0xCCFFFFFF);
-        p.setStrokeWidth(2f * a.getResources().getDisplayMetrics().density);
-        p.setStyle(Paint.Style.STROKE);
-
-        float cx = w / 2f;
-        float cy = h / 2f;
-        float s = mCrosshairSize * a.getResources().getDisplayMetrics().density;
-
-        // Крестик
-        c.drawLine(cx - s, cy, cx + s, cy, p);
-        c.drawLine(cx, cy - s, cx, cy + s, p);
-        // Точка в центре
-        p.setStyle(Paint.Style.FILL);
-        c.drawCircle(cx, cy, 3f * a.getResources().getDisplayMetrics().density, p);
-
-        mCrosshairLayer.setBackground(new android.graphics.drawable.BitmapDrawable(a.getResources(), bmp));
-        mCrosshairLayer.setVisibility(View.VISIBLE);
-    }
-
-    void applyHideAllUi() {
-        if (mHideAllUi) {
-            if (mFpsHudView != null) mFpsHudView.setVisibility(View.GONE);
-            if (mKeystrokesBox != null) mKeystrokesBox.setVisibility(View.GONE);
-            if (mGuidesLayer != null) mGuidesLayer.setVisibility(View.GONE);
-            if (mGarlandLayer != null) mGarlandLayer.setVisibility(View.GONE);
-            if (mCrosshairLayer != null) mCrosshairLayer.setVisibility(View.GONE);
-            if (mToggleBtn != null && !mVisible) mToggleBtn.setVisibility(View.GONE);
-        } else {
-            applyFpsHud();
-            applyKeystrokesVisibility();
-            if (mActivity != null) {
-                applyLaneGuides(mActivity);
-                applyCrosshair(mActivity);
-            }
-            if (mGarlandOn) startGarland();
-            applyStealthBtn();
-        }
     }
 
     void applyFpsHud() {
@@ -1963,34 +1566,6 @@ public class StretchMenu {
         } catch (Throwable ignored) {}
     }
 
-    void savePreset(Activity a, int slot) {
-        String key = "preset_" + slot;
-        a.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(key, mScaleX + "," + mScaleY + "," + mZoomPct + "," + mBlurEnabled + "," + mBlurStrength + "," + mResScaleMode + "," + mTintMode + "," + mTintStr + "," + mFpsCap)
-            .apply();
-    }
-
-    void loadPreset(Activity a, int slot) {
-        String raw = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("preset_" + slot, null);
-        if (raw == null) return;
-        try {
-            String[] p = raw.split(",");
-            if (p.length >= 9) {
-                mScaleX = Integer.parseInt(p[0]);
-                mScaleY = Integer.parseInt(p[1]);
-                mZoomPct = Integer.parseInt(p[2]);
-                mBlurEnabled = Boolean.parseBoolean(p[3]);
-                mBlurStrength = Integer.parseInt(p[4]);
-                mResScaleMode = Integer.parseInt(p[5]);
-                mTintMode = Integer.parseInt(p[6]);
-                mTintStr = Integer.parseInt(p[7]);
-                mFpsCap = Integer.parseInt(p[8]);
-                savePrefs(a);
-                applyAll(a);
-            }
-        } catch (Exception ignored) {}
-    }
-
     void loadPrefs(Activity a) {
         SharedPreferences p = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         mScaleX          = p.getInt(K_SX, 100);
@@ -2009,20 +1584,11 @@ public class StretchMenu {
         mLaneGuides      = p.getBoolean(K_GUIDES, false);
         mHapticOn        = p.getBoolean(K_HAPTIC, false);
         mStealthBtn      = p.getBoolean(K_STEALTH, false);
-        mTripleTapOpen   = p.getBoolean(K_TRIPLE_TAP, true);
-        mMenuAlpha       = p.getInt(K_MENU_ALPHA, 100);
-        mFpsSize         = p.getInt(K_FPS_SIZE, 11);
-        mKeysScale       = p.getInt(K_KEYS_SCALE, 100);
-        mGuidesAlpha     = p.getInt(K_GUIDES_A, 70);
-        mGuidesColor     = p.getInt(K_GUIDES_C, 0);
-        mGuidesThick     = p.getInt(K_GUIDES_T, 3);
-        mCrosshair       = p.getBoolean(K_CROSS, false);
-        mCrosshairSize   = p.getInt(K_CROSS_S, 20);
         mGarlandOn       = p.getBoolean(K_GARLAND_ON, false);
         mGarlandMode     = p.getInt(K_GAR_MODE, 0);
         mGarlandSpd      = p.getInt(K_GAR_SPD, 50);
         mGarlandSize     = p.getInt(K_GAR_SIZE, 100);
-        mPanelWDp        = p.getInt(K_PANEL_W, 240);
+        mPanelWDp        = p.getInt(K_PANEL_W, 278);
         mPanelHDp        = p.getInt(K_PANEL_H, 410);
         mTheme           = p.getInt(K_THEME, 0);
         mKeystrokesOn    = p.getBoolean(K_KEYS_ON, false);
@@ -2053,15 +1619,6 @@ public class StretchMenu {
             .putBoolean(K_GUIDES, mLaneGuides)
             .putBoolean(K_HAPTIC, mHapticOn)
             .putBoolean(K_STEALTH, mStealthBtn)
-            .putBoolean(K_TRIPLE_TAP, mTripleTapOpen)
-            .putInt(K_MENU_ALPHA, mMenuAlpha)
-            .putInt(K_FPS_SIZE, mFpsSize)
-            .putInt(K_KEYS_SCALE, mKeysScale)
-            .putInt(K_GUIDES_A, mGuidesAlpha)
-            .putInt(K_GUIDES_C, mGuidesColor)
-            .putInt(K_GUIDES_T, mGuidesThick)
-            .putBoolean(K_CROSS, mCrosshair)
-            .putInt(K_CROSS_S, mCrosshairSize)
             .putBoolean(K_GARLAND_ON, mGarlandOn)
             .putInt(K_GAR_MODE, mGarlandMode)
             .putInt(K_GAR_SPD, mGarlandSpd)
@@ -2163,4 +1720,4 @@ public class StretchMenu {
         d.setCornerRadius(radiusPx);
         b.setBackground(d);
     }
-                                                              }
+                                      }
